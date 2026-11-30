@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Погода — Севастополь</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000000;
+      --card: #06090d;
+      --tile: #0b1016;
+      --tile-hover: #0f1720;
+      --border: #18232e;
+      --border-accent: rgba(53, 207, 255, 0.35);
+      --cyan: #35cfff;
+      --cyan-glow: rgba(53, 207, 255, 0.16);
+      --white: #ffffff;
+      --muted: #8b9bb0;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 50% 0%, rgba(53, 207, 255, 0.08), transparent 55%);
+      color: var(--white);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .weather {
+      width: 100%;
+      max-width: 520px;
+      padding: 32px;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      background: linear-gradient(180deg, #090e14 0%, var(--card) 100%);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 40px rgba(53, 207, 255, 0.05);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    h1 {
+      font-size: clamp(22px, 6vw, 26px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--white);
+      margin-bottom: 4px;
+    }
+
+    .place {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(53, 207, 255, 0.08);
+      border: 1px solid rgba(53, 207, 255, 0.22);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .item {
+      min-width: 0;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--tile);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .item:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-accent);
+      background: var(--tile-hover);
+    }
+
+    .item-center {
+      margin-top: 14px;
+      text-align: center;
+    }
+
+    .item-center .item-head {
+      justify-content: center;
+    }
+
+    .chart-card {
+      margin-top: 14px;
+    }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chart-head .item-head {
+      margin-bottom: 0;
+    }
+
+    .chart-range {
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .chart-wrap {
+      width: 100%;
+    }
+
+    .chart-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .item-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 14px;
+      min-width: 0;
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      stroke: var(--cyan);
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.9;
+    }
+
+    .label {
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0.9;
+      line-height: 1.25;
+      overflow-wrap: break-word;
+    }
+
+    .value {
+      color: var(--cyan);
+      font-size: clamp(22px, 6.2vw, 38px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 24px var(--cyan-glow);
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .value-text {
+      font-size: clamp(15px, 4vw, 22px);
+      white-space: normal;
+      line-height: 1.2;
+      overflow-wrap: break-word;
+    }
+
+    .unit {
+      font-size: clamp(13px, 3.6vw, 16px);
+      font-weight: 500;
+      opacity: 0.85;
+      margin-left: 2px;
+    }
+
+    .footer {
+      margin-top: 26px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .updated {
+      color: var(--white);
+      font-size: 13px;
+    }
+
+    .updated span {
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 12px;
+      min-height: 16px;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border: 1px solid var(--border-accent);
+      border-radius: 12px;
+      background: rgba(53, 207, 255, 0.08);
+      color: var(--cyan);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--cyan);
+      color: #000000;
+      box-shadow: 0 0 20px rgba(53, 207, 255, 0.35);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    @media (max-width: 440px) {
+      body { padding: 12px; }
+      .weather { padding: 18px; border-radius: 20px; }
+      .header { margin-bottom: 18px; }
+      .grid { gap: 10px; }
+      .item { padding: 14px 12px; border-radius: 14px; }
+      .item-center, .chart-card { margin-top: 10px; }
+      .item-head { gap: 6px; margin-bottom: 10px; }
+      .chart-head .item-head { margin-bottom: 0; }
+      .label { font-size: 12px; }
+      .footer { margin-top: 18px; padding-top: 16px; flex-direction: column; align-items: stretch; }
+      button { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <main class="weather">
+    <header class="header">
+      <div>
+        <h1>Севастополь</h1>
+        <div class="place">Погода сейчас</div>
+      </div>
+      <div class="live-badge"><span class="live-dot"></span>Онлайн</div>
+    </header>
+
+    <section class="grid" aria-live="polite">
+      <div class="item">
+        <div class="item-head">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+          <span class="label">Температура</span>
+        </div>
+        <div class="value" id="temp">—</div>
+      </div>
+
+      <div class="item">
+        <div class="item-head">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          <span class="label">Влажность</span>
+        </div>
+        <div class="value" id="humidity">—</div>
+      </div>
+
+      <div class="item">
+        <div class="item-head">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+          <span class="label">Скорость ветра</span>
+        </div>
+        <div class="value" id="wind">—</div>
+      </div>
+
+      <div class="item">
+        <div class="item-head">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          <span class="label">Состояние погоды</span>
+        </div>
+        <div class="value value-text" id="condition">—</div>
+      </div>
+    </section>
+
+    <div class="item item-center" aria-live="polite">
+      <div class="item-head">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5"/></svg>
+        <span class="label">Направление ветра</span>
+      </div>
+      <div class="value value-text" id="windDir">—</div>
+    </div>
+
+    <section class="item chart-card" aria-live="polite">
+      <div class="chart-head">
+        <div class="item-head">
+          <svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span class="label">Температура воздуха, °C</span>
+        </div>
+        <div class="chart-range" id="tempRange">—</div>
+      </div>
+      <div class="chart-wrap">
+        <svg class="chart-svg" id="tempChart" viewBox="0 0 420 150" role="img" aria-label="График температуры воздуха на 24 часа"></svg>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="meta">
+        <div class="updated">Обновлено: <span id="updated">—</span></div>
+        <div class="status" id="status">Загрузка данных…</div>
+      </div>
+      <button id="refresh" type="button">
+        <svg viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Обновить
+      </button>
+    </footer>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const API = 'https://api.open-meteo.com/v1/forecast?latitude=44.6167&longitude=33.5254&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code&hourly=temperature_2m&forecast_hours=24&wind_speed_unit=ms&timezone=Europe%2FMoscow';
+
+    function degToDirection(deg) {
+      const directions = [
+        'северный',
+        'северо-восточный',
+        'восточный',
+        'юго-восточный',
+        'южный',
+        'юго-западный',
+        'западный',
+        'северо-западный'
+      ];
+      const index = Math.round(((deg % 360) + 360) % 360 / 45) % 8;
+      return directions[index];
+    }
+
+    function codeToCondition(code) {
+      const c = Number(code);
+      if (c === 0 || c === 1) return 'ясно';
+      if (c === 45 || c === 48) return 'туман';
+      if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(c)) return 'дождь';
+      if ([95, 96, 99].includes(c)) return 'гроза';
+      return 'пасмурно';
+    }
+
+    function renderTempChart(hourly) {
+      const svg = $('tempChart');
+      if (!hourly || !Array.isArray(hourly.time) || !Array.isArray(hourly.temperature_2m)) return;
+
+      const times = hourly.time.slice(0, 24);
+      const temps = hourly.temperature_2m.slice(0, 24).map(Number);
+      if (temps.length < 2) return;
+
+      const rawMin = Math.min(...temps);
+      const rawMax = Math.max(...temps);
+      $('tempRange').textContent = `${rawMin.toFixed(1)}° … ${rawMax.toFixed(1)}°`;
+
+      const pad = Math.max((rawMax - rawMin) * 0.18, 0.8);
+      const minVal = rawMin - pad;
+      const maxVal = rawMax + pad;
+
+      const W = 420;
+      const H = 150;
+      const left = 34;
+      const right = 12;
+      const top = 18;
+      const bottom = 26;
+      const plotW = W - left - right;
+      const plotH = H - top - bottom;
+
+      const getX = i => left + (i / (temps.length - 1)) * plotW;
+      const getY = v => top + ((maxVal - v) / (maxVal - minVal)) * plotH;
+
+      const pts = temps.map((t, i) => ({
+        x: getX(i),
+        y: getY(t),
+        t,
+        hour: times[i].slice(11, 16)
+      }));
+
+      let linePath = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i];
+        const p1 = pts[i + 1];
+        const cx = ((p0.x + p1.x) / 2).toFixed(1);
+        linePath += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      }
+      const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(top + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(top + plotH).toFixed(1)} Z`;
+
+      const minIdx = temps.indexOf(rawMin);
+      const maxIdx = temps.indexOf(rawMax);
+
+      const gridValues = [rawMax, (rawMax + rawMin) / 2, rawMin];
+      const gridMarkup = gridValues.map(val => {
+        const y = getY(val).toFixed(1);
+        return `
+          <line x1="${left}" y1="${y}" x2="${W - right}" y2="${y}" stroke="#18232e" stroke-dasharray="3 3" stroke-width="1"/>
+          <text x="${left - 6}" y="${Number(y) + 3.5}" fill="#8b9bb0" font-size="10" text-anchor="end">${Math.round(val)}°</text>
+        `;
+      }).join('');
+
+      const xLabels = [0, 6, 12, 18, 23].filter(i => i < pts.length).map(i => `
+        <text x="${pts[i].x.toFixed(1)}" y="${H - 6}" fill="#8b9bb0" font-size="10" text-anchor="middle">${pts[i].hour}</text>
+      `).join('');
+
+      const highlightPoints = [0, minIdx, maxIdx]
+        .filter((v, i, arr) => arr.indexOf(v) === i)
+        .map(i => {
+          const p = pts[i];
+          const labelY = p.y < top + 14 ? p.y + 15 : p.y - 7;
+          return `
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#06090d" stroke="#35cfff" stroke-width="2"/>
+            <text x="${p.x.toFixed(1)}" y="${labelY.toFixed(1)}" fill="#ffffff" font-size="10" font-weight="600" text-anchor="middle">${p.t.toFixed(1)}°</text>
+          `;
+        }).join('');
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="tempFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#35cfff" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#35cfff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        ${gridMarkup}
+        <path d="${areaPath}" fill="url(#tempFill)"/>
+        <path d="${linePath}" fill="none" stroke="#35cfff" stroke-width="2.4" stroke-linecap="round"/>
+        ${highlightPoints}
+        ${xLabels}
+      `;
+    }
+
+    async function loadWeather() {
+      const button = $('refresh');
+      button.disabled = true;
+      $('status').textContent = 'Обновляем данные…';
+      try {
+        const response = await fetch(API, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`Ошибка сервера: ${response.status}`);
+        const data = await response.json();
+        if (!data.current) throw new Error('Сервис не вернул текущие погодные данные');
+
+        const c = data.current;
+        $('temp').innerHTML = `${Number(c.temperature_2m).toFixed(1)}<span class="unit">°C</span>`;
+        $('humidity').innerHTML = `${Math.round(c.relative_humidity_2m)}<span class="unit">%</span>`;
+        $('wind').innerHTML = `${Number(c.wind_speed_10m).toFixed(1)}<span class="unit">м/с</span>`;
+        $('condition').textContent = codeToCondition(c.weather_code);
+        $('windDir').textContent = degToDirection(Number(c.wind_direction_10m));
+        renderTempChart(data.hourly);
+        $('updated').textContent = new Date().toLocaleString('ru-RU', {
+          timeZone: 'Europe/Moscow', dateStyle: 'short', timeStyle: 'medium'
+        });
+        $('status').textContent = `Метеосводка на ${c.time.replace('T', ' ')}`;
+      } catch (error) {
+        $('status').textContent = `Ошибка: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    $('refresh').addEventListener('click', loadWeather);
+    loadWeather();
+    setInterval(loadWeather, 15 * 60 * 1000);
+  </script>
+</body>
+</html>
